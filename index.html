@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Mensuration Calculator</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: "Segoe UI", sans-serif;
+    }
+    body {
+      background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+      color: #fff;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 30px 20px;
+    }
+    h1 {
+      font-size: 2rem;
+      margin-bottom: 20px;
+      text-align: center;
+      text-shadow: 1px 1px 3px #000;
+    }
+    .container {
+      background: rgba(255, 255, 255, 0.1);
+      padding: 25px;
+      border-radius: 16px;
+      max-width: 800px;
+      width: 100%;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+      transition: 0.4s ease;
+    }
+    select, input, button {
+      width: 100%;
+      padding: 12px;
+      margin: 10px 0;
+      border-radius: 10px;
+      border: none;
+      font-size: 1rem;
+      transition: 0.3s ease;
+    }
+    input:focus, select:focus {
+      outline: none;
+      box-shadow: 0 0 10px #fff;
+    }
+    button {
+      background: #00c6ff;
+      color: #000;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #6dd5ed;
+      transform: scale(1.05);
+    }
+    .result {
+      margin-top: 20px;
+      padding: 20px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 12px;
+      transition: 0.4s ease;
+    }
+    .inputs {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    @media (max-width: 600px) {
+      h1 {
+        font-size: 1.5rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1>Mensuration Calculator</h1>
+  <div class="container">
+    <select id="type" onchange="renderShapes()">
+      <option value="perimeter">Perimeter</option>
+      <option value="area">Area</option>
+    </select>
+    <select id="dim" onchange="renderShapes()">
+      <option value="2d">2D Shapes</option>
+      <option value="3d">3D Shapes</option>
+      <option value="prism">Prism (Optional)</option>
+    </select>
+    <select id="shape" onchange="renderInputs()"></select>
+    <div id="inputFields" class="inputs"></div>
+    <button onclick="calculate()">Calculate</button>
+    <div class="result" id="result"></div>
+  </div>
+
+  <script>
+    const shapeOptions = {
+      perimeter: {
+        "2d": ["Square", "Rectangle", "Circle", "Triangle", "Polygon"],
+        "3d": ["Cube", "Cuboid", "Sphere"],
+        "prism": ["Triangular Prism", "Rectangular Prism"]
+      },
+      area: {
+        "2d": ["Square", "Rectangle", "Circle", "Triangle", "Parallelogram"],
+        "3d": ["Cube", "Cuboid", "Sphere", "Cylinder", "Cone"]
+      }
+    }
+
+    const shapeInputs = {
+      Square: ["Side"],
+      Rectangle: ["Length", "Breadth"],
+      Circle: ["Radius"],
+      Triangle: ["Side A", "Side B", "Side C"],
+      Polygon: ["Number of Sides", "Side Length"],
+      Parallelogram: ["Base", "Height"],
+      Cube: ["Edge"],
+      Cuboid: ["Length", "Breadth", "Height"],
+      Sphere: ["Radius"],
+      Cylinder: ["Radius", "Height"],
+      Cone: ["Radius", "Slant Height"],
+      "Triangular Prism": ["Base", "Height", "Length"],
+      "Rectangular Prism": ["Length", "Breadth", "Height"]
+    }
+
+    const formulas = {
+      perimeter: {
+        Square: v => 4 * v[0],
+        Rectangle: v => 2 * (v[0] + v[1]),
+        Circle: v => 2 * Math.PI * v[0],
+        Triangle: v => v[0] + v[1] + v[2],
+        Polygon: v => v[0] * v[1],
+        Cube: v => 12 * v[0],
+        Cuboid: v => 4 * (v[0] + v[1] + v[2]),
+        Sphere: v => 2 * Math.PI * v[0],
+        "Triangular Prism": v => 3 * v[0] + 3 * v[2],
+        "Rectangular Prism": v => 4 * (v[0] + v[1] + v[2])
+      },
+      area: {
+        Square: v => v[0] ** 2,
+        Rectangle: v => v[0] * v[1],
+        Circle: v => Math.PI * v[0] ** 2,
+        Triangle: v => {
+          let s = (v[0] + v[1] + v[2]) / 2
+          return Math.sqrt(s * (s - v[0]) * (s - v[1]) * (s - v[2]))
+        },
+        Parallelogram: v => v[0] * v[1],
+        Polygon: v => (v[0] * v[1] ** 2) / (4 * Math.tan(Math.PI / v[0])),
+        Cube: v => 6 * v[0] ** 2,
+        Cuboid: v => 2 * (v[0]*v[1] + v[1]*v[2] + v[2]*v[0]),
+        Sphere: v => 4 * Math.PI * v[0] ** 2,
+        Cylinder: v => 2 * Math.PI * v[0] * (v[0] + v[1]),
+        Cone: v => Math.PI * v[0] * (v[0] + v[1])
+      }
+    }
+
+    function renderShapes() {
+      const type = document.getElementById("type").value
+      const dim = document.getElementById("dim").value
+      const shapeSelect = document.getElementById("shape")
+      shapeSelect.innerHTML = ""
+      shapeOptions[type][dim].forEach(shape => {
+        const opt = document.createElement("option")
+        opt.textContent = shape
+        shapeSelect.appendChild(opt)
+      })
+      renderInputs()
+    }
+
+    function renderInputs() {
+      const shape = document.getElementById("shape").value
+      const container = document.getElementById("inputFields")
+      container.innerHTML = ""
+      shapeInputs[shape].forEach((label, i) => {
+        const input = document.createElement("input")
+        input.type = "number"
+        input.placeholder = label
+        input.id = `input-${i}`
+        container.appendChild(input)
+      })
+      document.getElementById("result").innerText = ""
+    }
+
+    function calculate() {
+      const shape = document.getElementById("shape").value
+      const type = document.getElementById("type").value
+      const values = []
+      shapeInputs[shape].forEach((_, i) => {
+        const val = parseFloat(document.getElementById(`input-${i}`).value)
+        values.push(val)
+      })
+      if (values.some(isNaN)) {
+        document.getElementById("result").innerText = "Enter valid inputs"
+        return
+      }
+      const result = formulas[type][shape](values)
+      document.getElementById("result").innerText = `${type[0].toUpperCase() + type.slice(1)} of ${shape}: ${result.toFixed(2)}`
+    }
+
+    renderShapes()
+  </script>
+</body>
+</html>
